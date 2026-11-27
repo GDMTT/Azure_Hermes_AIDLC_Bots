@@ -43,9 +43,9 @@ SKILL_TARGETS = {
 
 PILOT_MAP = {
     "core/agents/aidlc-aws-platform-agent.md": (
-        "pending_persona_approval",
+        "adapted_for_pilot",
         "bots/azure-platform-architect/SOUL.md",
-        "Source mapped; Azure skill is drafted, but the protected Hermes persona file is not yet present.",
+        "Azure persona authored in the repository; live profile validation is separate.",
     ),
     "core/knowledge/aidlc-aws-platform-agent/infrastructure-guide.md": (
         "adapted_for_pilot",

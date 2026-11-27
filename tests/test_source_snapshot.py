@@ -42,7 +42,7 @@ class SourceSnapshotTests(unittest.TestCase):
         for source, target in expected.items():
             with self.subTest(source=source):
                 self.assertIn(source, by_source)
-                self.assertEqual(by_source[source]["migration_status"], "pending_persona_approval" if source.endswith("aidlc-aws-platform-agent.md") else "adapted_for_pilot")
+                self.assertEqual(by_source[source]["migration_status"], "adapted_for_pilot")
                 self.assertEqual(by_source[source]["migration_target"], target)
 
     def test_aws_cdk_guidance_is_not_mapped_as_azure(self) -> None:
@@ -70,8 +70,12 @@ class SourceSnapshotTests(unittest.TestCase):
                 self.assertTrue((ROOT / row["migration_target"]).is_file())
         self.assertEqual(
             by_source["core/agents/aidlc-aws-platform-agent.md"]["migration_status"],
-            "pending_persona_approval",
+            "adapted_for_pilot",
         )
+        pilot = by_source["core/agents/aidlc-aws-platform-agent.md"]
+        persona = (ROOT / pilot["migration_target"]).read_text(encoding="utf-8")
+        self.assertIn("azure-platform-engineering", persona)
+        self.assertIn("Do not apply infrastructure", persona)
 
     def test_azure_platform_skill_has_hermes_frontmatter_and_sources(self) -> None:
         skill = ROOT / "bots/azure-platform-architect/skills/azure-platform-engineering/SKILL.md"

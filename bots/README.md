@@ -2,7 +2,7 @@
 
 Hermes Bot Mode creates a Bot as a Hermes profile. Use this repository for portable Bot content; do not commit a live profile, credentials, or private chat history.
 
-The Azure Platform Architect is the first pilot. Its Azure platform skill is in `bots/azure-platform-architect/skills/azure-platform-engineering/`. Its custom `SOUL.md` persona remains pending; the setup steps below are complete once that file is available.
+The Azure Platform Architect is the first pilot. Its Azure platform skill is in `bots/azure-platform-architect/skills/azure-platform-engineering/`. The [pilot persona](azure-platform-architect/SOUL.md) is ready for setup. For the first test, use a team-approved model with project read access and optional Microsoft Learn search only. Leave shell, deployment, and other write tools disabled.
 
 ## Azure Platform Architect pilot
 
