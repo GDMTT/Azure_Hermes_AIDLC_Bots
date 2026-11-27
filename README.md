@@ -6,13 +6,15 @@ This repository keeps the upstream source snapshot separate from Azure-adapted H
 
 ## Current status
 
-- The upstream agent, skill, and knowledge files have been snapshotted under `upstream/aidlc-workflows/` with a source manifest and SHA-256 verification.
-- The Azure Platform Architect conversion is the first pilot; its Hermes instruction assets are still pending.
+- All 14 AIDLC agent roles and the five core skill bundles are inventoried and mapped to Hermes targets in `docs/source-manifest.csv`; conversions are in progress.
+- The Azure Platform Architect skill draft is available at `bots/azure-platform-architect/skills/azure-platform-engineering/`. Its `SOUL.md` persona is still pending.
 - The migration is tracked in [issue #1](https://github.com/GDMTT/Azure_Hermes_AIDLC_Bots/issues/1).
 
 ## Repository layout
 
-- `bots/` — Hermes Bot personas and skills intended for adaptation/use.
+- `bots/` — Bot packages and setup guidance.
+- `skills/` — five reusable Hermes skill drafts adapted from AIDLC.
+- [`docs/bot-rollout.md`](docs/bot-rollout.md) — rollout batches, tool boundaries, and acceptance gates.
 - `upstream/aidlc-workflows/` — verbatim source snapshot; do not edit by hand.
 - `docs/source-manifest.csv` — source revision, source path, checksum, and migration status for each snapshotted file.
 - `docs/source-inventory.md` — inventory, provenance, and refresh procedure.

@@ -16,11 +16,36 @@ SNAPSHOT_ROOT = Path("upstream/aidlc-workflows")
 MANIFEST = Path("docs/source-manifest.csv")
 PILOT_SKILL = "bots/azure-platform-architect/skills/azure-platform-engineering/SKILL.md"
 
+AGENT_BOTS = {
+    "aidlc-architect-agent": "architect",
+    "aidlc-architecture-reviewer-agent": "architecture-reviewer",
+    "aidlc-aws-platform-agent": "azure-platform-architect",
+    "aidlc-compliance-agent": "compliance",
+    "aidlc-composer-agent": "workflow-composer",
+    "aidlc-delivery-agent": "delivery-manager",
+    "aidlc-design-agent": "ux-designer",
+    "aidlc-developer-agent": "developer",
+    "aidlc-devsecops-agent": "devsecops",
+    "aidlc-operations-agent": "operations-sre",
+    "aidlc-pipeline-deploy-agent": "azure-delivery-engineer",
+    "aidlc-product-agent": "product-manager",
+    "aidlc-product-lead-agent": "product-lead",
+    "aidlc-quality-agent": "quality-engineer",
+}
+
+SKILL_TARGETS = {
+    "aidlc-issue-report": "privacy-safe-incident-report",
+    "aidlc-knowledge": "project-document-knowledge",
+    "aidlc-outcomes-pack": "delivery-handover",
+    "aidlc-replay": "work-session-replay",
+    "aidlc-session-cost": "session-usage-report",
+}
+
 PILOT_MAP = {
     "core/agents/aidlc-aws-platform-agent.md": (
-        "adapted_for_pilot",
+        "pending_persona_approval",
         "bots/azure-platform-architect/SOUL.md",
-        "Persona adapted; original retained verbatim in the source snapshot.",
+        "Source mapped; Azure skill is drafted, but the protected Hermes persona file is not yet present.",
     ),
     "core/knowledge/aidlc-aws-platform-agent/infrastructure-guide.md": (
         "adapted_for_pilot",
@@ -66,15 +91,68 @@ def category_for(source_path: str) -> str:
 def migration_for(source_path: str) -> tuple[str, str, str]:
     if source_path in PILOT_MAP:
         return PILOT_MAP[source_path]
+    path = Path(source_path)
     if source_path.startswith("core/agents/"):
-        return ("pending_bot_mapping", "", "Source preserved; Bot mapping remains to be reviewed.")
+        bot = AGENT_BOTS.get(path.stem)
+        if bot:
+            return (
+                "pending_persona_conversion",
+                f"bots/{bot}/SOUL.md",
+                "Mapped to a Hermes Bot persona; source AIDLC lifecycle instructions must be removed or rewritten.",
+            )
+        return ("needs_manual_mapping", "", "Source preserved; no Hermes persona mapping is defined.")
     if source_path.startswith("core/knowledge/"):
-        return ("pending_relevance_review", "", "Source preserved; adapt, share, or exclude after review.")
+        parts = path.parts
+        if len(parts) > 3 and parts[2] == "aidlc-shared":
+            return (
+                "pending_shared_knowledge_review",
+                "skills/shared-project-guidance/references/",
+                "Classify shared content as portable, AIDLC-runtime-specific, or out of scope before conversion.",
+            )
+        agent_name = parts[2] if len(parts) > 3 else ""
+        bot = AGENT_BOTS.get(agent_name)
+        if bot == "azure-platform-architect":
+            return (
+                "pending_relevance_review",
+                f"bots/{bot}/skills/azure-platform-engineering/references/{path.name}",
+                "Retained in the upstream snapshot; adapt only after Azure relevance and source-specific claims are reviewed.",
+            )
+        if bot:
+            return (
+                "pending_knowledge_conversion",
+                f"bots/{bot}/skills/{bot}-knowledge/references/{path.name}",
+                "Mapped to the related Bot; classify cloud-neutral guidance and update examples before reuse.",
+            )
+        return ("pending_relevance_review", "", "Source preserved; classify before conversion.")
     if source_path.startswith("core/skills/"):
+        parts = path.parts
+        bundle = parts[2] if len(parts) > 3 else ""
+        target_name = SKILL_TARGETS.get(bundle)
+        if not target_name:
+            return ("needs_manual_mapping", "", "Source preserved; no Hermes skill mapping is defined.")
+        target = f"skills/{target_name}/"
+        if "scripts" in parts:
+            return (
+                "pending_script_review",
+                "No direct script port until dependencies, side effects, and privacy behavior are reviewed.",
+                "AIDLC-specific executable source remains inert in the upstream snapshot.",
+            )
+        if path.name == "SKILL.md":
+            return (
+                "converted_for_hermes",
+                f"{target}SKILL.md",
+                "Hermes skill draft created; verify its setup and test the installed Bot before production use.",
+            )
+        if bundle == "aidlc-issue-report":
+            return (
+                "source_reference_only",
+                "No direct port; this schema describes the AIDLC diagnostic bundle.",
+                "Retained verbatim in the upstream snapshot; not part of the generic Hermes report skill.",
+            )
         return (
-            "pending_security_and_fit_review",
-            "",
-            "Source preserved; AIDLC scripts and workflow assumptions are not enabled as Hermes skills.",
+            "pending_reference_review",
+            f"{target}references/{path.name}",
+            "Review format, provenance, privacy, and portability before bundling as a Hermes reference.",
         )
     return ("source_license", "", "Upstream license copied with the source snapshot.")
 
@@ -94,7 +172,7 @@ def main() -> int:
 
     try:
         revision = run_git(source, "rev-parse", "HEAD").decode().strip()
-        raw_paths = run_git(source, "ls-files", "-z", "--", *SOURCE_GROUPS, SOURCE_LICENSE)
+        raw_paths = run_git(source, "ls-tree", "-r", "--name-only", "-z", revision, "--", *SOURCE_GROUPS, SOURCE_LICENSE)
     except subprocess.CalledProcessError as exc:
         parser.error(f"could not read the source git checkout: {exc}")
 
@@ -121,13 +199,11 @@ def main() -> int:
 
     rows: list[dict[str, str]] = []
     for source_path in expected:
-        source_file = source / Path(source_path)
-        if not source_file.is_file():
-            parser.error(f"tracked source file is missing: {source_path}")
         target = destination_root / Path(source_path)
+        contents = run_git(source, "cat-file", "blob", f"{revision}:{source_path}")
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source_file, target)
-        if sha256(source_file) != sha256(target):
+        target.write_bytes(contents)
+        if hashlib.sha256(contents).hexdigest() != sha256(target):
             parser.error(f"copy verification failed: {source_path}")
         status, migration_target, notes = migration_for(source_path)
         rows.append(

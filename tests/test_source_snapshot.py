@@ -42,7 +42,7 @@ class SourceSnapshotTests(unittest.TestCase):
         for source, target in expected.items():
             with self.subTest(source=source):
                 self.assertIn(source, by_source)
-                self.assertEqual(by_source[source]["migration_status"], "adapted_for_pilot")
+                self.assertEqual(by_source[source]["migration_status"], "pending_persona_approval" if source.endswith("aidlc-aws-platform-agent.md") else "adapted_for_pilot")
                 self.assertEqual(by_source[source]["migration_target"], target)
 
     def test_aws_cdk_guidance_is_not_mapped_as_azure(self) -> None:
@@ -52,6 +52,36 @@ class SourceSnapshotTests(unittest.TestCase):
         )
         self.assertEqual(row["migration_status"], "reviewed_not_translated")
         self.assertIn("No Azure translation", row["migration_target"])
+
+    def test_all_agents_and_skill_bundles_have_hermes_targets(self) -> None:
+        agent_rows = [row for row in self.rows if row["source_path"].startswith("core/agents/")]
+        self.assertEqual(len(agent_rows), 14)
+        self.assertTrue(all(row["migration_target"].endswith("/SOUL.md") for row in agent_rows))
+
+        by_source = {row["source_path"]: row for row in self.rows}
+        skill_rows = [
+            row for row in self.rows
+            if row["source_path"].startswith("core/skills/") and row["source_path"].endswith("/SKILL.md")
+        ]
+        self.assertEqual(len(skill_rows), 5)
+        for row in skill_rows:
+            with self.subTest(source=row["source_path"]):
+                self.assertEqual(row["migration_status"], "converted_for_hermes")
+                self.assertTrue((ROOT / row["migration_target"]).is_file())
+        self.assertEqual(
+            by_source["core/agents/aidlc-aws-platform-agent.md"]["migration_status"],
+            "pending_persona_approval",
+        )
+
+    def test_azure_platform_skill_has_hermes_frontmatter_and_sources(self) -> None:
+        skill = ROOT / "bots/azure-platform-architect/skills/azure-platform-engineering/SKILL.md"
+        text = skill.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("---"))
+        self.assertIn("name: azure-platform-engineering", text)
+        self.assertIn("description:", text)
+        self.assertTrue((skill.parent / "references/microsoft-learn.md").is_file())
+        self.assertIn("five pillars", text)
+        self.assertIn("without explicit authorization", text)
 
     def test_source_license_is_preserved(self) -> None:
         license_row = next(row for row in self.rows if row["category"] == "license")

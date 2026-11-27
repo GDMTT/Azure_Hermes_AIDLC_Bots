@@ -6,9 +6,9 @@ The source snapshot in `upstream/aidlc-workflows/` was generated from [`awslabs/
 
 | Source area | Files | Handling |
 | --- | ---: | --- |
-| `core/agents/` | 14 | Preserved verbatim. Azure Platform Architect is the pilot conversion; other personas remain queued for review. |
-| `core/skills/` | 24 | Preserved verbatim, including executable scripts. Do not install or run these as Hermes skills without reviewing their code and AIDLC-specific assumptions. |
-| `core/knowledge/` | 61 | Preserved verbatim. Classify as shared, Azure-adaptable, AWS-specific, or out of scope before reuse. |
+| `core/agents/` | 14 | Preserved verbatim and mapped to 14 Hermes Bot targets in the manifest. Persona conversions remain pending. |
+| `core/skills/` | 24 | Preserved verbatim. All five skill entry points have Hermes-compatible drafts under `skills/`; AIDLC scripts remain inert and are not ported without review. |
+| `core/knowledge/` | 61 | Preserved verbatim. Three platform knowledge files informed the Azure skill; remaining files are mapped or queued for relevance review. |
 | `LICENSE` | 1 | Preserved with the upstream snapshot. The source repository declares MIT No Attribution (MIT-0). |
 | **Total** | **100** | SHA-256 checksums and migration status are recorded in [`source-manifest.csv`](source-manifest.csv). |
 
@@ -48,4 +48,4 @@ python .\scripts\snapshot_aidlc_sources.py --source "C:\path\to\aidlc-workflows"
 | `core/knowledge/aidlc-aws-platform-agent/cost-optimization-patterns.md` | Same Azure platform skill | General cost discipline is retained; AWS service and pricing advice is not. |
 | `core/knowledge/aidlc-aws-platform-agent/cdk-best-practices.md` | No direct translation | AWS CDK-specific; retained only in the source snapshot. The pilot uses Microsoft Learn guidance for Bicep and Azure deployment. |
 
-The pilot's Azure technical references will be maintained with the Azure platform skill once its Hermes instruction assets are approved and added.
+The pilot's Azure technical references are maintained in `bots/azure-platform-architect/skills/azure-platform-engineering/references/microsoft-learn.md`. The related AIDLC source materials and current conversion status are recorded in `docs/source-manifest.csv`.

@@ -2,13 +2,13 @@
 
 Hermes Bot Mode creates a Bot as a Hermes profile. Use this repository for portable Bot content; do not commit a live profile, credentials, or private chat history.
 
-The Azure Platform Architect package is the first pilot. Its `SOUL.md` and Hermes `SKILL.md` are not committed yet; the steps below describe the intended setup once those assets are available.
+The Azure Platform Architect is the first pilot. Its Azure platform skill is in `bots/azure-platform-architect/skills/azure-platform-engineering/`. Its custom `SOUL.md` persona remains pending; the setup steps below are complete once that file is available.
 
 ## Azure Platform Architect pilot
 
 1. In Hermes Desktop, open **Bots** and choose **New Agent**. Create a Bot named **Azure Platform Architect**.
 2. In the Bot's advanced profile settings, set its custom **SOUL.md** to the contents of `bots/azure-platform-architect/SOUL.md`.
-3. Make the `azure-platform-engineering` skill available to Hermes using its documented skill-directory or external-skill-directory mechanism. The source file will be `bots/azure-platform-architect/skills/azure-platform-engineering/SKILL.md`, with Microsoft Learn references in the same skill directory.
+3. Make the `azure-platform-engineering` skill available to Hermes using its documented skill-directory or external-skill-directory mechanism. The source file is `bots/azure-platform-architect/skills/azure-platform-engineering/SKILL.md`; Microsoft Learn references are in that skill's `references/` directory.
 4. Enable this skill for the Bot. Configure only the tools and MCP servers needed for the Bot's assigned work. Tool availability and Azure credentials are controlled by the Hermes profile/environment, not by this repository.
 5. Start with a design-only request. Confirm the Bot asks about workload constraints, cites current Azure guidance, distinguishes assumptions from facts, and proposes validation steps without deploying or changing resources.
 
