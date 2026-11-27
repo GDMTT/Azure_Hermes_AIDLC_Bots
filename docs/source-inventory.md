@@ -16,19 +16,16 @@ This is a targeted source snapshot, not a copy of the complete AIDLC runtime. It
 
 ## Refreshing the snapshot
 
-Run from this repository using a separate AIDLC checkout:
+PowerShell is the default shell for this project. Run from this repository using a separate AIDLC checkout:
 
-```bash
-python scripts/snapshot_aidlc_sources.py \
-  --source "C:/path/to/aidlc-workflows"
+```powershell
+python .\scripts\snapshot_aidlc_sources.py --source "C:\path\to\aidlc-workflows"
 ```
 
 The script records the checkout's current Git commit, copies tracked files, verifies each copy by SHA-256, and regenerates the manifest. The first run refuses to replace an existing snapshot. To refresh it intentionally:
 
-```bash
-python scripts/snapshot_aidlc_sources.py \
-  --source "C:/path/to/aidlc-workflows" \
-  --replace
+```powershell
+python .\scripts\snapshot_aidlc_sources.py --source "C:\path\to\aidlc-workflows" --replace
 ```
 
 `--replace` only replaces the managed `upstream/aidlc-workflows/core/{agents,skills,knowledge}/` trees, its `LICENSE`, and `docs/source-manifest.csv`. It does not edit `bots/`, this inventory, or other Azure adaptations. Review the resulting diff and migration statuses after every refresh.
