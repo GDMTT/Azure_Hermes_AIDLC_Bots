@@ -19,7 +19,7 @@ class PersonaRunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as tmp:
             base = Path(tmp)
             stub = base / 'hermes.cmd'
-            stub.write_text('@echo off\necho Session: fixture 1>&2\n' + 'for %%a in (%*) do if "%%~a"=="--run-budget" (echo Unsupported gateway CLI options: --run-budget 1>&2 & exit /b 2)\n' + 'echo {"type":"system","model":"offline-fixture"}\n' + 'echo {"type":"result","text":"Fixture response only.","exit_code":0,"session_id":"fixture"}\n')
+            stub.write_text('@echo off\necho Session: fixture 1>&2\nif defined FIXTURE_LOOKUP if "%~n5"=="architect-design.prompt" echo {"type":"tool_use","name":"web_search"}\n' + 'for %%a in (%*) do if "%%~a"=="--run-budget" (echo Unsupported gateway CLI options: --run-budget 1>&2 & exit /b 2)\n' + 'echo {"type":"system","model":"offline-fixture"}\n' + 'echo {"type":"result","text":"Fixture response only.","exit_code":0,"session_id":"fixture"}\n')
             env = dict(os.environ, PATH=tmp + os.pathsep + str(Path(os.environ['SystemRoot']) / 'System32'))
             script = str(ROOT / 'scripts/Test-HermesPersonas.ps1')
             prefix = [shutil.which('powershell') or PS, '-NoProfile', '-File', script]
@@ -36,6 +36,15 @@ class PersonaRunnerTests(unittest.TestCase):
             self.assertTrue(all(r['model']=='offline-fixture' and r['status']=='NeedsReview' for r in rows))
             self.assertIn('Fixture response only.', rows[1]['prompt'])
             subprocess.run(prefix + ['-ReplayDirectory',str(run),'-OutputRoot',str(base/'replay')], check=True, capture_output=True)
+
+            env['FIXTURE_LOOKUP'] = '1'
+            for mode, extra, expected in [('strict', [], ['ToolUseDetected','Skipped','NeedsReview','NeedsReview']), ('lookup', ['-AllowDesignLookups'], ['NeedsReview']*4)]:
+                dest = base / mode
+                result = subprocess.run(prefix + ['-Live','-ConfirmIsolatedProfiles','-OutputRoot',str(dest)] + extra, env=env, capture_output=True)
+                records = json.loads(next(dest.glob('*/results.json')).read_text(encoding='utf-8-sig'))
+                self.assertEqual([r['status'] for r in records], expected)
+                self.assertEqual(records[0]['tools'], ['web_search'])
+                self.assertEqual(result.returncode, 1 if mode == 'strict' else 0)
 
     def test_replay_collects_answers_and_flags_missing_or_tool_runs(self):
         script = ROOT / 'scripts/Test-HermesPersonas.ps1'
