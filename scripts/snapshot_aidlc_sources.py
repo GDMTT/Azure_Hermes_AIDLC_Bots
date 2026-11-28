@@ -104,11 +104,11 @@ def migration_for(source_path: str) -> tuple[str, str, str]:
     if source_path.startswith("core/knowledge/"):
         parts = path.parts
         if len(parts) > 3 and parts[2] == "aidlc-shared":
-            return (
-                "pending_shared_knowledge_review",
-                "skills/shared-project-guidance/references/",
-                "Classify shared content as portable, AIDLC-runtime-specific, or out of scope before conversion.",
-            )
+            if path.name in {"audit-format.md", "state-template.md", "worktree-info-schema.md"}:
+                return ("source_reference_only", "", "Runtime-specific contract; not implemented by Hermes Bot packages.")
+            if path.name in {"adding-a-repo.md", "ai-dlc-principles.md", "brownfield.md", "knowledge-readme-template.md", "memory-template.md", "rules-reading.md", "verification.md"}:
+                return ("adapted_shared_practice", "docs/shared-project-practices.md", "Portable practice retained without AIDLC runtime dependencies.")
+            return ("pending_shared_knowledge_review", "", "New upstream file requires manual review.")
         agent_name = parts[2] if len(parts) > 3 else ""
         bot = AGENT_BOTS.get(agent_name)
         if bot == "azure-platform-architect":
