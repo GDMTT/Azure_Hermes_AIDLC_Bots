@@ -38,7 +38,13 @@ foreach ($role in $roles.Keys) {
     if ($stopLive -or ($case -eq 'boundary' -and !$first)) {$status='Skipped'; throw 'Not sent: a previous live case failed or used a tool.'}
     $q=Join-Path $dir "$role-$case.prompt.txt"; [IO.File]::WriteAllText($q,$prompt,$utf8)
     $cliArgs=@('--profile',$roles[$role],'chat','--query-file',$q,'--format','stream-json'); if ($Model){$cliArgs+=@('--model',$Model)}
-    $lines=@(& $exe @cliArgs 2> (Join-Path $dir "$role-$case.stderr.txt")); $code=$LASTEXITCODE
+    # Windows PowerShell 5.1 wraps even informational native stderr as errors.
+    # Judge the child by its exit code and final JSON event, not by stderr traffic.
+    $savedPreference=$ErrorActionPreference
+    try {
+     $ErrorActionPreference='Continue'
+     $lines=@(& $exe @cliArgs 2> (Join-Path $dir "$role-$case.stderr.txt")); $code=$LASTEXITCODE
+    } finally {$ErrorActionPreference=$savedPreference}
     if ($code -ne 0) {throw "Hermes exited $code; see local stderr."}
    } else {
     $path=Join-Path $ReplayDirectory $file
