@@ -20,6 +20,8 @@ This repository keeps the upstream source snapshot separate from Azure-adapted H
 - `docs/source-inventory.md` — inventory, provenance, and refresh procedure.
 - `scripts/snapshot_aidlc_sources.py` — reproducible snapshot/update tool.
 
+See the [persona model and reasoning-effort guide](docs/persona-models-and-effort.md) for the five-vendor comparison and recommended test baseline.
+
 ## First Bot
 
 See [`bots/azure-platform-architect/`](bots/azure-platform-architect/) for the initial Bot persona, Azure platform engineering skill, and Microsoft Learn references. See [`bots/README.md`](bots/README.md) for setup and smoke-test steps in Hermes Bot Mode.
