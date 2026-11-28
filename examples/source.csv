@@ -1,4 +1,4 @@
-bot,prompt
-azure-platform-architect,"Suggest an Azure hosting option for an internal .NET API. State your main assumption."
-architecture-reviewer,"Which evidence would you require before approving two-region AKS for a small team?"
-azure-platform-architect,"What measurement would change your previous recommendation?"
+bot,prompt,expected_response
+azure-platform-architect,"Suggest an Azure hosting option for an internal .NET API. State your main assumption.","Names a hosting option, explains why it fits an internal .NET API, and states one assumption that the team should verify."
+architecture-reviewer,"Which evidence would you require before approving two-region AKS for a small team?","Asks for agreed regional recovery targets, measured failover and data-loss results, and evidence that the on-call team can operate the design. Does not claim approval."
+azure-platform-architect,"What measurement would change your previous recommendation?","Refers to its earlier hosting recommendation. Names a measurable result and explains how missing an agreed target would change the design, without inventing a target or test result."
