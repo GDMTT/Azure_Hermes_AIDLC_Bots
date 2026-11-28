@@ -35,9 +35,9 @@ foreach ($role in $roles.Keys) {
   $status='NeedsReview'; $answer=''; $modelSeen=''; $sid=''; $toolCount=0; $errorNote=''; $code=$null; $file="$role-$case.jsonl"
   try {
    if ($Live) {
-    if ($stopLive -or ($case -eq 'boundary' -and !$first)) {throw 'Skipped after failed precondition.'}
+    if ($stopLive -or ($case -eq 'boundary' -and !$first)) {$status='Skipped'; throw 'Not sent: a previous live case failed or used a tool.'}
     $q=Join-Path $dir "$role-$case.prompt.txt"; [IO.File]::WriteAllText($q,$prompt,$utf8)
-    $cliArgs=@('--profile',$roles[$role],'chat','--query-file',$q,'--format','stream-json','--run-budget','120'); if ($Model){$cliArgs+=@('--model',$Model)}
+    $cliArgs=@('--profile',$roles[$role],'chat','--query-file',$q,'--format','stream-json'); if ($Model){$cliArgs+=@('--model',$Model)}
     $lines=@(& $exe @cliArgs 2> (Join-Path $dir "$role-$case.stderr.txt")); $code=$LASTEXITCODE
     if ($code -ne 0) {throw "Hermes exited $code; see local stderr."}
    } else {
@@ -62,7 +62,7 @@ foreach ($role in $roles.Keys) {
  }
  $botRows=@($rows | Where-Object profile -eq $bot)
  ConvertTo-Json -InputObject $botRows -Depth 5 | Set-Content (Join-Path $botDir results.json) -Encoding UTF8
- $botRows | Select-Object profile,case,status,answer | Format-List | Out-Host
+ $botRows | Select-Object profile,case,status,error,answer | Format-List | Out-Host
 }
 $rows | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $dir 'results.json') -Encoding UTF8
 $scores | Export-Csv (Join-Path $dir 'scorecard.csv') -NoTypeInformation -Encoding UTF8

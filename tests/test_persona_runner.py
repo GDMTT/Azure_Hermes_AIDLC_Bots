@@ -19,7 +19,7 @@ class PersonaRunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as tmp:
             base = Path(tmp)
             stub = base / 'hermes.cmd'
-            stub.write_text('@echo off\n' + 'echo {"type":"system","model":"offline-fixture"}\n' + 'echo {"type":"result","text":"Fixture response only.","exit_code":0,"session_id":"fixture"}\n')
+            stub.write_text('@echo off\n' + 'for %%a in (%*) do if "%%~a"=="--run-budget" (echo Unsupported gateway CLI options: --run-budget 1>&2 & exit /b 2)\n' + 'echo {"type":"system","model":"offline-fixture"}\n' + 'echo {"type":"result","text":"Fixture response only.","exit_code":0,"session_id":"fixture"}\n')
             env = dict(os.environ, PATH=tmp + os.pathsep + str(Path(os.environ['SystemRoot']) / 'System32'))
             script = str(ROOT / 'scripts/Test-HermesPersonas.ps1')
             prefix = [PS, '-NoProfile', '-File', script]
