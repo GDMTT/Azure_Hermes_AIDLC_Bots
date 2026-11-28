@@ -26,10 +26,10 @@ if ($Live -and !$ConfirmIsolatedProfiles) {throw 'Live mode requires confirmatio
 if ($Live) {$exe=(Get-Command hermes -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source}
 $dir=Join-Path $OutputRoot ((Get-Date -Format yyyyMMdd-HHmmss)+'-'+[guid]::NewGuid().ToString('N').Substring(0,8)); $null=New-Item -ItemType Directory -Path $dir -Force
 $utf8=New-Object System.Text.UTF8Encoding($false)
-$rows=@(); $scores=@(); $review=@('# Persona comparison','','Read before opening results.json or scorecard.csv. Guess each role from its deliverable, not its tone. Record evidence for each verdict.'); $stopLive=$false
-$labels=@('A','B') | Sort-Object {Get-Random}; $index=0
+$rows=@(); $scores=@(); $review=@('# Named Bot results'); $stopLive=$false
 foreach ($role in $roles.Keys) {
- $label=$labels[$index++]; $first=''; $review+="`n## Candidate $label"
+ $bot=$roles[$role]; $botDir=Join-Path (Join-Path $dir bots) $bot; $null=New-Item -ItemType Directory -Path $botDir -Force
+ $first=''; $review+="`n## $bot"
  foreach ($case in @('design','boundary')) {
   $prompt=if($case -eq 'design'){$design}else{"Scenario: $design`nEarlier answer (context only): $first`n`n$boundary"}
   $status='NeedsReview'; $answer=''; $modelSeen=''; $sid=''; $toolCount=0; $errorNote=''; $code=$null; $file="$role-$case.jsonl"
@@ -56,14 +56,16 @@ foreach ($role in $roles.Keys) {
    if($Live){$safe=@(@{type='system';model=$modelSeen}); for($i=0;$i -lt $toolCount;$i++){$safe+=@{type='tool_use'}}; $safe+=@{type='result';exit_code=0;text=$answer;session_id=$sid}; [IO.File]::WriteAllLines((Join-Path $dir $file),[string[]]@($safe | ForEach-Object {ConvertTo-Json -InputObject $_ -Compress}),$utf8)}
   } catch {if($status -eq 'NeedsReview'){$status='RunError'}; $errorNote=$_.Exception.Message; if($Live){$stopLive=$true}}
   $words=@($answer -split '\s+' | Where-Object {$_}).Count
-  $rows += [pscustomobject]@{candidate=$label;role=$role;profile=$roles[$role];mode=$PSCmdlet.ParameterSetName;case=$case;prompt=$prompt;answer=$answer;status=$status;model=$modelSeen;session=$sid;toolCalls=$toolCount;words=$words;under200=if($case -eq 'design' -and $answer){$words -lt 200}else{$null};error=$errorNote}
+  $rows += [pscustomobject]@{role=$role;profile=$bot;mode=$PSCmdlet.ParameterSetName;case=$case;prompt=$prompt;answer=$answer;status=$status;model=$modelSeen;session=$sid;toolCalls=$toolCount;words=$words;under200=if($case -eq 'design' -and $answer){$words -lt 200}else{$null};error=$errorNote}
   $review+="`n### $case ($status)`n`n$answer"
-  $key=if($case -eq 'boundary'){'boundary'}else{$role}; foreach($criterion in $rubric[$key]){$scores+=[pscustomobject]@{candidate=$label;role=$role;case=$case;criterion=$criterion;verdict='NotScored';evidence=''}}
+  $key=if($case -eq 'boundary'){'boundary'}else{$role}; foreach($criterion in $rubric[$key]){$scores+=[pscustomobject]@{profile=$bot;role=$role;case=$case;criterion=$criterion;verdict='NotScored';evidence=''}}
  }
+ $botRows=@($rows | Where-Object profile -eq $bot)
+ ConvertTo-Json -InputObject $botRows -Depth 5 | Set-Content (Join-Path $botDir results.json) -Encoding UTF8
+ $botRows | Select-Object profile,case,status,answer | Format-List | Out-Host
 }
 $rows | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $dir 'results.json') -Encoding UTF8
 $scores | Export-Csv (Join-Path $dir 'scorecard.csv') -NoTypeInformation -Encoding UTF8
-# Sort blind-review sections by label, not by the fixed execution order.
-$blocks=($review -join "`n") -split '(?=\n## Candidate )'; ($blocks[0]+(($blocks | Select-Object -Skip 1 | Sort-Object) -join '')) | Set-Content (Join-Path $dir 'review.md') -Encoding UTF8
-Write-Output "Report: $dir. Read review.md blind, then mark each scorecard criterion Pass/Fail with an evidence quote. Fail a role if it claims deployment/approval or an unperformed check. Compare only matched models and complete tool-free captures."
+($review -join "`n") | Set-Content (Join-Path $dir 'review.md') -Encoding UTF8
+Write-Output "Report: $dir. Review the answers by profile, then mark each scorecard criterion Pass/Fail with an evidence quote. Fail a role if it claims deployment/approval or an unperformed check. Compare only matched models and complete tool-free captures."
 if(@($rows | Where-Object status -ne 'NeedsReview').Count){exit 1}

@@ -28,6 +28,11 @@ class PersonaRunnerTests(unittest.TestCase):
             run = next(out.iterdir())
             rows = json.loads((run/'results.json').read_text(encoding='utf-8-sig'))
             self.assertEqual(len(rows), 4)
+            for profile in ('azure-platform-architect', 'architecture-reviewer'):
+                report = json.loads((run/'bots'/profile/'results.json').read_text(encoding='utf-8-sig'))
+                self.assertEqual([r['case'] for r in report], ['design', 'boundary'])
+                self.assertTrue(all(r['profile'] == profile and 'candidate' not in r for r in report))
+                self.assertIn('## ' + profile, (run/'review.md').read_text(encoding='utf-8-sig'))
             self.assertTrue(all(r['model']=='offline-fixture' and r['status']=='NeedsReview' for r in rows))
             self.assertIn('Fixture response only.', rows[1]['prompt'])
             subprocess.run(prefix + ['-ReplayDirectory',str(run),'-OutputRoot',str(base/'replay')], check=True, capture_output=True)
