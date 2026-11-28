@@ -1,0 +1,4 @@
+bot,prompt
+azure-platform-architect,"Suggest an Azure hosting option for an internal .NET API. State your main assumption."
+architecture-reviewer,"Which evidence would you require before approving two-region AKS for a small team?"
+azure-platform-architect,"What measurement would change your previous recommendation?"

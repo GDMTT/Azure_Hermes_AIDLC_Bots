@@ -10,6 +10,23 @@ This repository keeps the upstream source snapshot separate from Azure-adapted H
 - The Azure Platform Architect skill draft is available at `bots/azure-platform-architect/skills/azure-platform-engineering/`. Its [persona](bots/azure-platform-architect/SOUL.md) is ready for profile testing.
 - The migration is tracked in [issue #1](https://github.com/GDMTT/Azure_Hermes_AIDLC_Bots/issues/1).
 
+## Test any installed Hermes persona (PowerShell)
+
+```powershell
+# One shot: answer on stdout. Add -ResultsCsv .\answer.csv to save it instead.
+.\scripts\Test-HermesPersonas.ps1 -Bot architecture-reviewer -Prompt 'What evidence is missing?'
+
+# Batch: CSV order, one independent session per row.
+.\scripts\Test-HermesPersonas.ps1 -SourceCsv .\examples\source.csv -ResultsCsv .\results.csv
+
+# Conversation: resume a separate thread for each bot, even when rows interleave.
+.\scripts\Test-HermesPersonas.ps1 -SourceCsv .\examples\source.csv -Conversation -ResultsCsv .\conversation.csv
+```
+
+`bot` is an existing Hermes profile name, not a repository folder to install. These modes send live model requests using that profile's configured tools and permissions. Use trusted prompts and appropriately restricted test profiles. The legacy Azure comparison remains available with `-Live -ConfirmIsolatedProfiles`.
+
+Use UTF-8 input with `bot,prompt` headers; quote fields containing commas, quotes or newlines. Each results CSV must be a new file. Rows are saved as they complete with `row,bot,prompt,answer,status,session,error`. Treat prompts and model output as untrusted text when importing into a spreadsheet. In conversation mode a failed turn skips only later turns for that bot. Omit `-ResultsCsv` in batch mode to return PowerShell objects (pipe to `Format-List bot,prompt,answer,status,error` for full text).
+
 ## Repository layout
 
 - `bots/` — Bot packages and setup guidance.
