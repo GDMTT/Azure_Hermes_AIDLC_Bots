@@ -96,9 +96,9 @@ def migration_for(source_path: str) -> tuple[str, str, str]:
         bot = AGENT_BOTS.get(path.stem)
         if bot:
             return (
-                "pending_persona_conversion",
+                "persona_authored",
                 f"bots/{bot}/SOUL.md",
-                "Mapped to a Hermes Bot persona; source AIDLC lifecycle instructions must be removed or rewritten.",
+                "Repository persona authored; runtime orchestration excluded and live profile testing deferred.",
             )
         return ("needs_manual_mapping", "", "Source preserved; no Hermes persona mapping is defined.")
     if source_path.startswith("core/knowledge/"):

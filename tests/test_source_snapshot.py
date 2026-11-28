@@ -56,6 +56,11 @@ class SourceSnapshotTests(unittest.TestCase):
     def test_all_agents_and_skill_bundles_have_hermes_targets(self) -> None:
         agent_rows = [row for row in self.rows if row["source_path"].startswith("core/agents/")]
         self.assertEqual(len(agent_rows), 14)
+        targets = {row["migration_target"] for row in agent_rows}
+        self.assertEqual(len(targets), 14)
+        for row in agent_rows:
+            self.assertIn(row["migration_status"], {"persona_authored", "adapted_for_pilot"})
+            self.assertTrue((ROOT / row["migration_target"]).is_file(), row["migration_target"])
         self.assertTrue(all(row["migration_target"].endswith("/SOUL.md") for row in agent_rows))
 
         by_source = {row["source_path"]: row for row in self.rows}

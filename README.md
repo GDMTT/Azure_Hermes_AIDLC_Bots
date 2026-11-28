@@ -6,7 +6,7 @@ This repository keeps the upstream source snapshot separate from Azure-adapted H
 
 ## Current status
 
-- All 14 AIDLC agent roles and the five core skill bundles are inventoried and mapped to Hermes targets in `docs/source-manifest.csv`; conversions are in progress.
+- All 14 AIDLC agent roles and the five core skill bundles are inventoried and mapped to Hermes targets in `docs/source-manifest.csv`; all 14 repository personas and five shared skill drafts are authored. Role-specific knowledge conversion remains in progress; live testing is deferred.
 - The Azure Platform Architect skill draft is available at `bots/azure-platform-architect/skills/azure-platform-engineering/`. Its [persona](bots/azure-platform-architect/SOUL.md) is ready for profile testing.
 - The migration is tracked in [issue #1](https://github.com/GDMTT/Azure_Hermes_AIDLC_Bots/issues/1).
 

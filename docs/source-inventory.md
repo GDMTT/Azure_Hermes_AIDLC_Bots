@@ -6,7 +6,7 @@ The source snapshot in `upstream/aidlc-workflows/` was generated from [`awslabs/
 
 | Source area | Files | Handling |
 | --- | ---: | --- |
-| `core/agents/` | 14 | Preserved verbatim and mapped to 14 Hermes Bot targets in the manifest. The platform persona is authored; the other persona conversions remain pending. |
+| `core/agents/` | 14 | Preserved verbatim and mapped to 14 Hermes Bot targets in the manifest. All 14 repository personas are authored; live profiles have not been tested. |
 | `core/skills/` | 24 | Preserved verbatim. All five skill entry points have Hermes-compatible drafts under `skills/`; AIDLC scripts remain inert and are not ported without review. |
 | `core/knowledge/` | 61 | Preserved verbatim. Three platform knowledge files informed the Azure skill; remaining files are mapped or queued for relevance review. |
 | `LICENSE` | 1 | Preserved with the upstream snapshot. The source repository declares MIT No Attribution (MIT-0). |
