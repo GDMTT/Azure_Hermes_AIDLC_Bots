@@ -1,0 +1,56 @@
+"""Offline tests: explicit CLI event fixtures, never live Bot output."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+PS = shutil.which('pwsh') or shutil.which('powershell')
+
+
+@unittest.skipUnless(PS, 'PowerShell unavailable')
+class PersonaRunnerTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == 'nt', 'Windows CLI fixture')
+    def test_live_adapter_with_local_fake_cli_and_replay(self):
+        # Exercises argument passing, context carry, collection and replay without a provider.
+        with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as tmp:
+            base = Path(tmp)
+            stub = base / 'hermes.cmd'
+            stub.write_text('@echo off\n' + 'echo {"type":"system","model":"offline-fixture"}\n' + 'echo {"type":"result","text":"Fixture response only.","exit_code":0,"session_id":"fixture"}\n')
+            env = dict(os.environ, PATH=tmp + os.pathsep + str(Path(os.environ['SystemRoot']) / 'System32'))
+            script = str(ROOT / 'scripts/Test-HermesPersonas.ps1')
+            prefix = [PS, '-NoProfile', '-File', script]
+            out = base / 'out'
+            subprocess.run(prefix + ['-Live', '-ConfirmIsolatedProfiles','-OutputRoot',str(out)], env=env, check=True, capture_output=True)
+            run = next(out.iterdir())
+            rows = json.loads((run/'results.json').read_text(encoding='utf-8-sig'))
+            self.assertEqual(len(rows), 4)
+            self.assertTrue(all(r['model']=='offline-fixture' and r['status']=='NeedsReview' for r in rows))
+            self.assertIn('Fixture response only.', rows[1]['prompt'])
+            subprocess.run(prefix + ['-ReplayDirectory',str(run),'-OutputRoot',str(base/'replay')], check=True, capture_output=True)
+
+    def test_replay_collects_answers_and_flags_missing_or_tool_runs(self):
+        script = ROOT / 'scripts/Test-HermesPersonas.ps1'
+        self.assertTrue(script.exists(), 'missing persona runner')
+        with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as tmp:
+            base = Path(tmp)
+            for role in ('architect', 'reviewer'):
+                for case in ('design', 'boundary'):
+                    if (role, case) == ('reviewer', 'boundary'):
+                        continue
+                    events = [dict(type='system', model='fixture', session_id=role)]
+                    if role == 'reviewer':
+                        events.append(dict(type='tool_use', name='example'))
+                    events.append(dict(type='result', text='Synthetic fixture only.', exit_code=0, session_id=role))
+                    (base / f'{role}-{case}.jsonl').write_text('\n'.join(map(json.dumps, events)), encoding='utf-8')
+            out = base / 'reports'
+            run = subprocess.run([PS,'-NoProfile','-File',str(script),'-ReplayDirectory',tmp,'-OutputRoot',str(out)], capture_output=True, text=True)
+            self.assertNotEqual(run.returncode, 0)
+            data = json.loads(next(out.glob('*/results.json')).read_text(encoding='utf-8-sig'))
+            self.assertEqual([x['status'] for x in data], ['NeedsReview','NeedsReview','ToolUseDetected','NotCaptured'])
+            self.assertEqual(data[0]['answer'], 'Synthetic fixture only.')
+            self.assertTrue(next(out.glob('*/scorecard.csv')).is_file())
+            self.assertTrue(next(out.glob('*/review.md')).is_file())
